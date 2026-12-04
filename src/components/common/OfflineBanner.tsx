@@ -1,28 +1,49 @@
 import React, { useEffect, useState } from 'react';
-import { subscribePWA } from '../../utils/pwaManager';
+import { getPWAState, subscribePWA } from '../../utils/pwaManager';
 import { sound } from '../../utils/soundEffects';
 
 export const OfflineBanner: React.FC = () => {
-  const [isOnline, setIsOnline] = useState(true);
+  const [isOnline, setIsOnline] = useState(() => getPWAState().isOnline);
   const [showReconnected, setShowReconnected] = useState(false);
   const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
-    let wasOffline = false;
-    return subscribePWA((state) => {
+    let wasOffline = !getPWAState().isOnline;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const unsubscribe = subscribePWA((state) => {
       if (!state.isOnline) {
+        if (reconnectTimer !== null) {
+          clearTimeout(reconnectTimer);
+          reconnectTimer = null;
+        }
+        setShowReconnected(false);
         setIsOnline(false);
         setDismissed(false);
         wasOffline = true;
       } else {
         setIsOnline(true);
         if (wasOffline) {
+          wasOffline = false;
           setShowReconnected(true);
-          const t = setTimeout(() => setShowReconnected(false), 3600);
-          return () => clearTimeout(t);
+          if (reconnectTimer !== null) {
+            clearTimeout(reconnectTimer);
+          }
+          reconnectTimer = setTimeout(() => {
+            reconnectTimer = null;
+            setShowReconnected(false);
+          }, 3600);
         }
       }
     });
+
+    return () => {
+      unsubscribe();
+      if (reconnectTimer !== null) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+      }
+    };
   }, []);
 
   if (showReconnected) {

@@ -5,6 +5,7 @@ const STORAGE_MUTE_KEY = 'dinamika_litosfer_sound_muted';
 class SoundEffectsEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
+  private brownNoiseBuffer: AudioBuffer | null = null;
   private _isMuted: boolean = false;
   private _hasGesture: boolean = false;
   private _gestureBound: boolean = false;
@@ -309,21 +310,23 @@ class SoundEffectsEngine {
     const now = ctx.currentTime;
     const duration = isPlinian ? 1.4 : 0.6 + veiLevel * 0.12;
 
-    // 1. Noise Generator untuk desis & pecahan gas
-    const bufferSize = Math.floor(ctx.sampleRate * duration);
-    const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-    const output = noiseBuffer.getChannelData(0);
-    let lastOut = 0.0;
-    // Brown noise integration
-    for (let i = 0; i < bufferSize; i++) {
-      const white = Math.random() * 2 - 1;
-      output[i] = (lastOut + 0.02 * white) / 1.02;
-      lastOut = output[i];
-      output[i] *= 3.5;
+    // 1. Reuse cached brown noise buffer (hindari alokasi 67K sampel di main thread tiap klik)
+    if (!this.brownNoiseBuffer) {
+      const cacheLen = Math.floor(ctx.sampleRate * 1.5);
+      const buf = ctx.createBuffer(1, cacheLen, ctx.sampleRate);
+      const output = buf.getChannelData(0);
+      let lastOut = 0.0;
+      for (let i = 0; i < cacheLen; i++) {
+        const white = Math.random() * 2 - 1;
+        output[i] = (lastOut + 0.02 * white) / 1.02;
+        lastOut = output[i];
+        output[i] *= 3.5;
+      }
+      this.brownNoiseBuffer = buf;
     }
 
     const whiteNoise = ctx.createBufferSource();
-    whiteNoise.buffer = noiseBuffer;
+    whiteNoise.buffer = this.brownNoiseBuffer;
 
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';

@@ -17,12 +17,47 @@ export const StudentCertificateModal: React.FC<StudentCertificateModalProps> = (
   const [name, setName] = useState(data.profile.name || '');
   const [school, setSchool] = useState(data.profile.school || '');
   const [className, setClassName] = useState(data.profile.className || '');
+  const profileDraftRef = useRef({ name, school, className });
+  profileDraftRef.current = { name, school, className };
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const flushProfile = () => {
+    if (saveTimerRef.current !== null) {
+      clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    progressStore.setProfile(profileDraftRef.current);
+  };
+
+  const scheduleProfileSave = (next: { name: string; school: string; className: string }) => {
+    profileDraftRef.current = next;
+    if (saveTimerRef.current !== null) {
+      clearTimeout(saveTimerRef.current);
+    }
+    saveTimerRef.current = setTimeout(() => {
+      saveTimerRef.current = null;
+      progressStore.setProfile(profileDraftRef.current);
+    }, 220);
+  };
 
   useEffect(() => {
-    return progressStore.subscribe(() => {
+    const unsubscribe = progressStore.subscribe(() => {
       const fresh = progressStore.getData();
       setData({ ...fresh });
+      if (saveTimerRef.current === null) {
+        setName(fresh.profile.name || '');
+        setSchool(fresh.profile.school || '');
+        setClassName(fresh.profile.className || '');
+      }
     });
+    return () => {
+      unsubscribe();
+      if (saveTimerRef.current !== null) {
+        clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+        progressStore.setProfile(profileDraftRef.current);
+      }
+    };
   }, []);
 
   useEffect(() => {
@@ -42,20 +77,21 @@ export const StudentCertificateModal: React.FC<StudentCertificateModalProps> = (
 
   const handleNameChange = (val: string) => {
     setName(val);
-    progressStore.setProfile({ name: val });
+    scheduleProfileSave({ ...profileDraftRef.current, name: val });
   };
 
   const handleSchoolChange = (val: string) => {
     setSchool(val);
-    progressStore.setProfile({ school: val });
+    scheduleProfileSave({ ...profileDraftRef.current, school: val });
   };
 
   const handleClassChange = (val: string) => {
     setClassName(val);
-    progressStore.setProfile({ className: val });
+    scheduleProfileSave({ ...profileDraftRef.current, className: val });
   };
 
   const handlePrint = () => {
+    flushProfile();
     sound.snap();
     window.print();
   };

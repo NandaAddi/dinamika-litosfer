@@ -26,6 +26,8 @@ export const EndogenViewer: React.FC<EndogenViewerProps> = ({
   hideSpoilersRef.current = hideSpoilers;
   const slideIndexRef = useRef(slideIndex);
   slideIndexRef.current = slideIndex;
+  const onInspectRef = useRef(onInspect);
+  onInspectRef.current = onInspect;
   const [isLoading, setIsLoading] = useState(true);
   const [isFading, setIsFading] = useState(false);
   const [hasError, setHasError] = useState(false);
@@ -56,14 +58,28 @@ export const EndogenViewer: React.FC<EndogenViewerProps> = ({
 
           try {
             viewer = new EndogenEngine(containerRef.current);
-            if (onInspect) (viewer as any).onInspect = onInspect;
+            if (!viewer.gl) {
+              viewer.destroy();
+              viewer = null;
+              setHasError(true);
+              setIsLoading(false);
+              return;
+            }
+            if (onInspectRef.current) (viewer as any).onInspect = onInspectRef.current;
             viewer.setQuizState?.(hideSpoilersRef.current);
             if (slideIndexRef.current && typeof viewer.onSlideChange === 'function') {
               viewer.onSlideChange(slideIndexRef.current);
             }
             viewerRef.current = viewer;
+
+            viewer.onError = () => {
+              if (isCancelled) return;
+              setHasError(true);
+              setIsLoading(false);
+            };
+
             if (!isActiveRef.current) {
-              viewer.pause?.();
+              viewer.pause?.(false);
             }
 
             viewer.onReady = () => {
@@ -115,9 +131,9 @@ export const EndogenViewer: React.FC<EndogenViewerProps> = ({
     if (viewerRef.current) {
       if (isActive) {
         viewerRef.current.resize?.();
-        viewerRef.current.resume?.();
+        viewerRef.current.resume?.(false);
       } else {
-        viewerRef.current.pause?.();
+        viewerRef.current.pause?.(false);
       }
     }
   }, [isActive]);

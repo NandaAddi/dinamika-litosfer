@@ -39,8 +39,8 @@ function setupPreloader() {
         pre.remove();
         // Beri tahu halaman bahwa preloader telah selesai dan transisi siap
         window.dispatchEvent(new CustomEvent('app:ready'));
-      }, 500);
-    }, 180);
+      }, 420);
+    }, 100);
   };
 }
 
@@ -54,6 +54,8 @@ if (rootElement) {
     </React.StrictMode>
   );
 
-  // Selesaikan preloader segera setelah mount awal React selesai
-  setTimeout(finishPreloader, 320);
+  // Selesaikan preloader segera setelah frame awal React selesai di-paint
+  requestAnimationFrame(() => {
+    setTimeout(finishPreloader, 120);
+  });
 }

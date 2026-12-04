@@ -1,5 +1,5 @@
 // Service Worker: Dinamika Litosfer (Universitas Negeri Malang) - Offline Cache
-const CACHE_NAME = 'dinamika-litosfer-v3';
+const CACHE_NAME = 'dinamika-litosfer-v4';
 
 const PRECACHE_ASSETS = [
   '/',
@@ -12,7 +12,12 @@ const PRECACHE_ASSETS = [
   '/assets/icons/tenaga-endogen.webp',
   '/assets/icons/quiz.webp',
   '/assets/images/Lambang-UM.webp',
-  '/assets/images/earth_daymap.webp'
+  '/assets/images/earth_daymap.webp',
+  '/assets/images/fenomena-vulkanisme-semeru.jpg',
+  '/assets/images/fenomena-lempeng-sesar-opak.jpg',
+  '/assets/images/fenomena-endogen-karangsambung.jpg',
+  '/assets/images/profil-intan-pratiwi.png',
+  '/assets/images/profil-budi-handoyo.png'
 ];
 
 // 1. Install Event: Pre-cache aset berat kejuruan (3D GLB & Tekstur Satelit NASA)

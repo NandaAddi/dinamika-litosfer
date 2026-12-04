@@ -1,6 +1,5 @@
 import React, { Suspense, lazy, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import confetti from 'canvas-confetti';
 import { QUIZ_QUESTIONS } from '../data/quiz';
 import { sound } from '../utils/soundEffects';
 import { progressStore, REQUIRED_MODULES } from '../data/progressStore';
@@ -30,6 +29,62 @@ interface AnswerRecord {
 
 const STORAGE_KEY = 'dinamika_litosfer_quiz_v2';
 
+interface SavedQuizState {
+  currentIdx: number;
+  selectedOpt: number | null;
+  isAnswered: boolean;
+  score: number;
+  isFinished: boolean;
+  answersHistory: AnswerRecord[];
+}
+
+function loadSavedQuizState(): SavedQuizState {
+  const fallback: SavedQuizState = {
+    currentIdx: 0,
+    selectedOpt: null,
+    isAnswered: false,
+    score: 0,
+    isFinished: false,
+    answersHistory: []
+  };
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (!saved) return fallback;
+    const parsed = JSON.parse(saved);
+    if (!parsed || typeof parsed !== 'object') return fallback;
+
+    const currentIdx =
+      typeof parsed.currentIdx === 'number' &&
+      Number.isInteger(parsed.currentIdx) &&
+      parsed.currentIdx >= 0 &&
+      parsed.currentIdx < QUIZ_QUESTIONS.length
+        ? parsed.currentIdx
+        : 0;
+    const selectedOpt =
+      typeof parsed.selectedOpt === 'number' &&
+      Number.isInteger(parsed.selectedOpt) &&
+      parsed.selectedOpt >= 0 &&
+      parsed.selectedOpt < 4
+        ? parsed.selectedOpt
+        : null;
+    const score =
+      typeof parsed.score === 'number' && Number.isFinite(parsed.score)
+        ? Math.max(0, Math.min(QUIZ_QUESTIONS.length, Math.floor(parsed.score)))
+        : 0;
+
+    return {
+      currentIdx,
+      selectedOpt,
+      isAnswered: Boolean(parsed.isAnswered) && selectedOpt !== null,
+      score,
+      isFinished: Boolean(parsed.isFinished),
+      answersHistory: Array.isArray(parsed.answersHistory) ? parsed.answersHistory : []
+    };
+  } catch {
+    return fallback;
+  }
+}
+
 export const QuizPage: React.FC<QuizPageProps> = ({
   isActive = true,
   onOpenCertificate,
@@ -37,80 +92,28 @@ export const QuizPage: React.FC<QuizPageProps> = ({
 }) => {
   const navigate = useNavigate();
   const [unlockStatus, setUnlockStatus] = useState(() => progressStore.getQuizUnlockStatus());
+  const [bestQuizScore, setBestQuizScore] = useState(() => progressStore.getData().bestQuizScore || 0);
 
   useEffect(() => {
     return progressStore.subscribe(() => {
-      setUnlockStatus(progressStore.getQuizUnlockStatus());
+      const nextUnlock = progressStore.getQuizUnlockStatus();
+      setUnlockStatus((prev) =>
+        prev.unlocked === nextUnlock.unlocked && prev.completedCount === nextUnlock.completedCount
+          ? prev
+          : nextUnlock
+      );
+      const nextBest = progressStore.getData().bestQuizScore || 0;
+      setBestQuizScore((prev) => (prev === nextBest ? prev : nextBest));
     });
   }, []);
 
-  const [currentIdx, setCurrentIdx] = useState<number>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (typeof parsed.currentIdx === 'number' && parsed.currentIdx < QUIZ_QUESTIONS.length) {
-          return parsed.currentIdx;
-        }
-      }
-    } catch {}
-    return 0;
-  });
-
-  const [selectedOpt, setSelectedOpt] = useState<number | null>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        return typeof parsed.selectedOpt === 'number' ? parsed.selectedOpt : null;
-      }
-    } catch {}
-    return null;
-  });
-
-  const [isAnswered, setIsAnswered] = useState<boolean>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        return Boolean(parsed.isAnswered);
-      }
-    } catch {}
-    return false;
-  });
-
-  const [score, setScore] = useState<number>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        return typeof parsed.score === 'number' ? parsed.score : 0;
-      }
-    } catch {}
-    return 0;
-  });
-
-  const [isFinished, setIsFinished] = useState<boolean>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        return Boolean(parsed.isFinished);
-      }
-    } catch {}
-    return false;
-  });
-
-  const [answersHistory, setAnswersHistory] = useState<AnswerRecord[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        return Array.isArray(parsed.answersHistory) ? parsed.answersHistory : [];
-      }
-    } catch {}
-    return [];
-  });
+  const [initialState] = useState<SavedQuizState>(() => loadSavedQuizState());
+  const [currentIdx, setCurrentIdx] = useState<number>(initialState.currentIdx);
+  const [selectedOpt, setSelectedOpt] = useState<number | null>(initialState.selectedOpt);
+  const [isAnswered, setIsAnswered] = useState<boolean>(initialState.isAnswered);
+  const [score, setScore] = useState<number>(initialState.score);
+  const [isFinished, setIsFinished] = useState<boolean>(initialState.isFinished);
+  const [answersHistory, setAnswersHistory] = useState<AnswerRecord[]>(initialState.answersHistory);
 
   const [showReview, setShowReview] = useState(false);
 
@@ -152,6 +155,7 @@ export const QuizPage: React.FC<QuizPageProps> = ({
   };
 
   const handleNext = () => {
+    if (!isAnswered || isFinished) return;
     sound.snap();
     if (currentIdx < totalQuestions - 1) {
       setCurrentIdx((prev) => prev + 1);
@@ -159,17 +163,19 @@ export const QuizPage: React.FC<QuizPageProps> = ({
       setIsAnswered(false);
     } else {
       setIsFinished(true);
-      const pct = Math.round((score / totalQuestions) * 100);
+      const finalPct = Math.round((score / totalQuestions) * 100);
       progressStore.saveQuizScore(score, totalQuestions);
-      if (pct >= 80) {
+      if (finalPct >= 80) {
         sound.quizFinish();
-        try {
-          confetti({
-            particleCount: 100,
-            spread: 70,
-            origin: { y: 0.6 }
-          });
-        } catch {}
+        import('canvas-confetti')
+          .then(({ default: fireConfetti }) => {
+            fireConfetti({
+              particleCount: 100,
+              spread: 70,
+              origin: { y: 0.6 }
+            });
+          })
+          .catch(() => {});
       }
     }
   };
@@ -190,7 +196,7 @@ export const QuizPage: React.FC<QuizPageProps> = ({
 
   const pct = Math.round((score / totalQuestions) * 100);
   const wrongCount = totalQuestions - score;
-  const bestScore = Math.max(score, progressStore.getData().bestQuizScore || 0);
+  const bestScore = Math.max(score, bestQuizScore);
 
   const modelSpec = !isFinished ? currentQ.model3d : undefined;
   const hideSpoilers = !isAnswered;

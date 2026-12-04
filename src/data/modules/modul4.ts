@@ -9,6 +9,18 @@ export const modul4Data: ModuleData = {
   title: 'Tenaga Endogen, Patahan, & Siklus Batuan',
   description: 'Menganalisis proses epirogenesa, orogenesa, deformasi lipatan migas, sesar horst-graben, siklus batuan lengkap, hingga amblesan antropogenik.',
   bgImage: '/assets/images/bg_endogen.webp',
+  phenomena: [
+    {
+      id: 'karangsambung-lipatan',
+      submateri: 'Tenaga Endogen',
+      title: 'Struktur Geologi Lipatan Batuan (Antiklin & Sinklin)',
+      image: '/assets/images/fenomena-endogen-karangsambung.jpg',
+      alt: 'Contoh fenomena tenaga endogen berupa lipatan batuan (Antiklin dan Sinklin) di Karangsambung, Kebumen, Jawa Tengah',
+      location: 'Karangsambung, Kebumen, Jawa Tengah',
+      source: 'jogjasuper.co.id',
+      description: 'Singkapan lipatan batuan hasil tekanan endogen di Cagar Alam Geologi Karangsambung: bagian antiklin melengkung cembung ke atas dan sinklin melengkung cekung ke bawah.'
+    }
+  ],
   slides: [
     {
       number: '1',

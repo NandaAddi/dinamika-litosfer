@@ -6,6 +6,7 @@ import { subscribePWA, getPWAState, promptPWAInstall, PWAState } from '../../uti
 
 interface HeaderProps {
   onOpenRefs: () => void;
+  onOpenProfile: () => void;
   onOpenShortcuts: () => void;
   onOpenBadges: () => void;
   isMuted: boolean;
@@ -23,6 +24,7 @@ const CRUMB_MAP: Record<string, string> = {
 
 export const Header: React.FC<HeaderProps> = ({
   onOpenRefs,
+  onOpenProfile,
   onOpenShortcuts,
   onOpenBadges,
   isMuted,
@@ -58,6 +60,11 @@ export const Header: React.FC<HeaderProps> = ({
   const handleRefsClick = () => {
     sound.snap();
     onOpenRefs();
+  };
+
+  const handleProfileClick = () => {
+    sound.snap();
+    onOpenProfile();
   };
 
   const handleShortcutsClick = () => {
@@ -183,6 +190,17 @@ export const Header: React.FC<HeaderProps> = ({
           onClick={handleRefsClick}
         >
           Referensi
+        </button>
+
+        {/* Developer & Advisor Profile Button */}
+        <button
+          type="button"
+          className="refs-btn"
+          id="btn-dev-profile"
+          onClick={handleProfileClick}
+          title="Profil Pengembang & Dosen Pembimbing"
+        >
+          Profil
         </button>
       </div>
     </header>

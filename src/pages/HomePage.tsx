@@ -8,6 +8,7 @@ const EarthViewer = lazy(() => import('../components/3d/EarthViewer').then((m) =
 
 interface HomePageProps {
   isActive?: boolean;
+  onOpenProfile?: () => void;
 }
 
 const STAGES = [
@@ -17,7 +18,7 @@ const STAGES = [
   { path: '/modul/endogen', num: '04', title: 'Tenaga Endogen', icon: '◬', tag: 'Morfologi & Batuan' }
 ];
 
-export const HomePage: React.FC<HomePageProps> = ({ isActive = true }) => {
+export const HomePage: React.FC<HomePageProps> = ({ isActive = true, onOpenProfile }) => {
   const navigate = useNavigate();
   const isMobile = useIsMobileViewport();
   const [activeTab, setActiveTab] = useState<'lobby' | 'pemantik'>('lobby');
@@ -137,9 +138,23 @@ export const HomePage: React.FC<HomePageProps> = ({ isActive = true }) => {
                   <p className="hero-goal-line">
                     <b>Tujuan Pembelajaran:</b> Analisis lapisan bumi, batas lempeng, vulkanisme Semeru, siklus batuan, dan deformasi endogen-eksogen.
                   </p>
-                  <p className="hero-dev-meta">
-                    Departemen Geografi · FIS · Universitas Negeri Malang
-                  </p>
+                  <div className="hero-dev-row">
+                    <p className="hero-dev-meta">
+                      Departemen Geografi · FIS · Universitas Negeri Malang
+                    </p>
+                    {onOpenProfile && (
+                      <button
+                        type="button"
+                        className="hero-profile-link"
+                        onClick={() => {
+                          sound.snap();
+                          onOpenProfile();
+                        }}
+                      >
+                        Profil Pengembang →
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             ) : (

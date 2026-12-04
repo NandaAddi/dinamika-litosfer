@@ -14,12 +14,14 @@ import { progressStore } from '../../data/progressStore';
 const ModulePage = lazy(() => import('../../pages/ModulePage').then(m => ({ default: m.ModulePage })));
 const QuizPage = lazy(() => import('../../pages/QuizPage').then(m => ({ default: m.QuizPage })));
 const ReferenceModal = lazy(() => import('../common/ReferenceModal').then(m => ({ default: m.ReferenceModal })));
+const DeveloperProfileModal = lazy(() => import('../common/DeveloperProfileModal').then(m => ({ default: m.DeveloperProfileModal })));
 const ShortcutsModal = lazy(() => import('../common/ShortcutsModal').then(m => ({ default: m.ShortcutsModal })));
 const BadgesModal = lazy(() => import('../common/BadgesModal').then(m => ({ default: m.BadgesModal })));
 const StudentCertificateModal = lazy(() => import('../common/StudentCertificateModal').then(m => ({ default: m.StudentCertificateModal })));
 
 export const MainLayout: React.FC = () => {
   const [isRefsOpen, setIsRefsOpen] = useState(false);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const [isBadgesOpen, setIsBadgesOpen] = useState(false);
   const [isCertOpen, setIsCertOpen] = useState(false);
@@ -43,11 +45,15 @@ export const MainLayout: React.FC = () => {
   // Registrasi Service Worker PWA saat idle agar tidak membebani initial loading
   useEffect(() => {
     if ('requestIdleCallback' in window) {
-      (window as any).requestIdleCallback(() => registerServiceWorker());
-    } else {
-      const timer = setTimeout(registerServiceWorker, 1500);
-      return () => clearTimeout(timer);
+      const idleId = (window as any).requestIdleCallback(() => registerServiceWorker());
+      return () => {
+        if ('cancelIdleCallback' in window) {
+          (window as any).cancelIdleCallback(idleId);
+        }
+      };
     }
+    const timer = setTimeout(registerServiceWorker, 1500);
+    return () => clearTimeout(timer);
   }, []);
 
   const handleToggleMute = useCallback(() => {
@@ -82,6 +88,9 @@ export const MainLayout: React.FC = () => {
       // Saat halaman kuis aktif, cegah perpindahan halaman atau trigger slide/3D tak sengaja
       if (isQuiz) return;
 
+      // Abaikan pintasan kontrol 3D saat panel Contoh Fenomena sedang menutupi kanvas 3D
+      const isPhenomenonOpen = Boolean(document.querySelector('.phenomenon-panel'));
+
       if (key === 'ArrowRight' || key === 'd' || key === 'D') {
         const nextBtn = document.querySelector<HTMLButtonElement>('.btn-next-slide');
         if (nextBtn && !nextBtn.disabled) {
@@ -92,26 +101,26 @@ export const MainLayout: React.FC = () => {
         if (prevBtn && !prevBtn.disabled) {
           prevBtn.click();
         }
-      } else if (key === ' ') {
+      } else if (key === ' ' && !isPhenomenonOpen) {
         e.preventDefault();
         const playBtn = document.querySelector<HTMLButtonElement>('[data-action="play"]');
         if (playBtn) {
           sound.snap();
           playBtn.click();
         }
-      } else if (key === 'r' || key === 'R') {
+      } else if ((key === 'r' || key === 'R') && !isPhenomenonOpen) {
         const resetBtn = document.querySelector<HTMLButtonElement>('[data-action="reset"]');
         if (resetBtn) {
           sound.snap();
           resetBtn.click();
         }
-      } else if (key === 'l' || key === 'L') {
+      } else if ((key === 'l' || key === 'L') && !isPhenomenonOpen) {
         const labelBtn = document.querySelector<HTMLButtonElement>('[data-action="labels"]');
         if (labelBtn) {
           sound.snap();
           labelBtn.click();
         }
-      } else if (key === 'p' || key === 'P') {
+      } else if ((key === 'p' || key === 'P') && !isPhenomenonOpen) {
         const explodeBtn = document.querySelector<HTMLButtonElement>('[data-action="explode"]');
         if (explodeBtn) {
           sound.rumble();
@@ -145,6 +154,7 @@ export const MainLayout: React.FC = () => {
     <div id="app" className={isHome ? 'layout-home' : 'layout-module'}>
       <Header
         onOpenRefs={() => setIsRefsOpen(true)}
+        onOpenProfile={() => setIsProfileOpen(true)}
         onOpenShortcuts={() => setIsShortcutsOpen(true)}
         onOpenBadges={() => setIsBadgesOpen(true)}
         isMuted={isMuted}
@@ -154,7 +164,7 @@ export const MainLayout: React.FC = () => {
         {!isHome && <Sidebar />}
         <main className="main-content">
           <div className="pages">
-            {isHome && <HomePage isActive={true} />}
+            {isHome && <HomePage isActive={true} onOpenProfile={() => setIsProfileOpen(true)} />}
             {isModule && (
               <Suspense fallback={<SeismicPreloader moduleType={activeModuleId as PreloaderModuleType} />}>
                 <ModulePage key={activeModuleId} currentModuleId={activeModuleId} isActive={true} />
@@ -178,6 +188,11 @@ export const MainLayout: React.FC = () => {
       {isRefsOpen && (
         <Suspense fallback={null}>
           <ReferenceModal isOpen={isRefsOpen} onClose={() => setIsRefsOpen(false)} />
+        </Suspense>
+      )}
+      {isProfileOpen && (
+        <Suspense fallback={null}>
+          <DeveloperProfileModal isOpen={isProfileOpen} onClose={() => setIsProfileOpen(false)} />
         </Suspense>
       )}
       {isShortcutsOpen && (

@@ -41,6 +41,17 @@ export interface LayerInfo {
   accent: string;
 }
 
+export interface PhenomenonItem {
+  id: string;
+  submateri: string;
+  title: string;
+  image: string;
+  alt: string;
+  location: string;
+  source: string;
+  description?: string;
+}
+
 export interface ModuleData {
   id: string;
   num: number;
@@ -52,6 +63,7 @@ export interface ModuleData {
   bgImage: string;
   slides: Slide[];
   layers?: LayerInfo[];
+  phenomena?: PhenomenonItem[];
 }
 
 export interface QuizModel3D {

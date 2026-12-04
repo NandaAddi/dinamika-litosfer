@@ -24,7 +24,10 @@ export const Sidebar: React.FC = () => {
 
   useEffect(() => {
     return progressStore.subscribe(() => {
-      setUnlockStatus(progressStore.getQuizUnlockStatus());
+      const next = progressStore.getQuizUnlockStatus();
+      setUnlockStatus((prev) =>
+        prev.unlocked === next.unlocked && prev.completedCount === next.completedCount ? prev : next
+      );
     });
   }, []);
 

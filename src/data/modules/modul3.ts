@@ -9,6 +9,18 @@ export const modul3Data: ModuleData = {
   title: 'Vulkanisme & Anatomi Gunung Semeru',
   description: 'Menganalisis proses naiknya magma, bentukan intrusi dan ekstrusi, material piroklastik, tipe letusan gunung api, serta genesis batuan beku.',
   bgImage: '/assets/images/bg_vulkanisme.webp',
+  phenomena: [
+    {
+      id: 'semeru-erupsi',
+      submateri: 'Vulkanisme',
+      title: 'Aktivitas Kawah, Material Erupsi & Jalur Aliran Lahar',
+      image: '/assets/images/fenomena-vulkanisme-semeru.jpg',
+      alt: 'Contoh fenomena vulkanisme di Gunung Semeru, Jawa Timur yang menampilkan Kawah, Material Erupsi (Gas & Abu, Batu/Bom Vulkanik & Pasir, Lava), dan Jalur Aliran Lahar',
+      location: 'Gunung Semeru, Jawa Timur',
+      source: 'indonesiapublisher.com',
+      description: 'Ilustrasi fenomena nyata erupsi gunung api: kawah puncak, semburan gas & abu vulkanik, lontaran batu/bom vulkanik & pasir, aliran lava cair, serta jalur aliran lahar di lereng.'
+    }
+  ],
   slides: [
     {
       number: '1',

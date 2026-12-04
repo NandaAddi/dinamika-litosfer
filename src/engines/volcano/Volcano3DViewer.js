@@ -1187,12 +1187,14 @@ import { createDockPicker } from '../../utils/dockPicker';
       this.simTime = 0;
       this.lastFrameTime = performance.now();
       this.onReady = null;
+      this.onError = null;
       this._hasFiredReady = false;
       this.perf = getDevicePerfProfile();
       this._frameCounter = 0;
       this._forceHudRedraw = true;
       this._textWidthCache = new Map();
       this._needsResize = true;
+      this._zeroSizeRetries = 0;
       this._pageEl = this.cardEl ? this.cardEl.closest('.page') : null;
 
       // Sandbox Magma Physics State (Opsi C)
@@ -1213,17 +1215,26 @@ import { createDockPicker } from '../../utils/dockPicker';
       this.animate = this.animate.bind(this);
       this.isDestroyed = false;
       this.isPaused = false;
+      this._externalPaused = false;
       if (!this._cleanups) this._cleanups = [];
       if (typeof ResizeObserver !== 'undefined' && this.wrap) {
         this._ro = new ResizeObserver(() => {
           this._needsResize = true;
           this._forceHudRedraw = true;
+          this._zeroSizeRetries = 0;
+          if (!this.isDestroyed && !this.isPaused && !this._externalPaused && !this.rafId) {
+            this.resume(true);
+          }
         });
         this._ro.observe(this.wrap);
       } else {
         const onWinResize = () => {
           this._needsResize = true;
           this._forceHudRedraw = true;
+          this._zeroSizeRetries = 0;
+          if (!this.isDestroyed && !this.isPaused && !this._externalPaused && !this.rafId) {
+            this.resume(true);
+          }
         };
         window.addEventListener('resize', onWinResize, { passive: true });
         this._cleanups.push(() => window.removeEventListener('resize', onWinResize));
@@ -1245,7 +1256,7 @@ import { createDockPicker } from '../../utils/dockPicker';
         if (!document.hidden && this.cardEl && this.cardEl.offsetParent !== null) {
           const pageEl = this.cardEl.closest('.page');
           if (!pageEl || pageEl.classList.contains('active')) {
-            this.resume();
+            this.resume(true);
           }
         }
       };
@@ -1257,16 +1268,16 @@ import { createDockPicker } from '../../utils/dockPicker';
             if (entry.isIntersecting && !document.hidden) {
               const pageEl = this.cardEl.closest('.page');
               if (!pageEl || pageEl.classList.contains('active')) {
-                this.resume();
+                this.resume(true);
               }
             } else {
-              this.pause();
+              this.pause(true);
             }
           });
         }, { threshold: 0.05 });
         this._io.observe(this.cardEl);
       }
-      this.resume();
+      this.resume(true);
     }
 
     buildDOM() {
@@ -1392,6 +1403,11 @@ import { createDockPicker } from '../../utils/dockPicker';
           };
           this.programReady = true;
           this._forceHudRedraw = true;
+        },
+        (errMsg) => {
+          if (!this.isDestroyed && typeof this.onError === 'function') {
+            this.onError(errMsg);
+          }
         }
       );
       this.vs = this._progHandle.vs;
@@ -1406,7 +1422,7 @@ import { createDockPicker } from '../../utils/dockPicker';
       if (window.EARTH_DAYMAP_DATA_URI) {
         const img = new Image();
         img.onload = () => {
-          if (this.isDestroyed || !this.gl || !this.earthTex || !this.gl.isTexture(this.earthTex)) return;
+          if (this.isDestroyed || !this.gl || this.gl.isContextLost() || !this.earthTex || !this.gl.isTexture(this.earthTex)) return;
           const c = document.createElement('canvas');
           c.width = 1024;
           c.height = 512;
@@ -1745,11 +1761,15 @@ import { createDockPicker } from '../../utils/dockPicker';
         return;
       }
       if (!this.resizeIfNeeded()) {
-        if (!this.isDestroyed && !this.isPaused) {
+        if (!this.isDestroyed && !this.isPaused && this._zeroSizeRetries < 4) {
+          this._zeroSizeRetries++;
           this.rafId = requestAnimationFrame(this.animate);
+        } else {
+          this.rafId = null;
         }
         return;
       }
+      this._zeroSizeRetries = 0;
       this.rafId = requestAnimationFrame(this.animate);
       if (typeof now !== 'number') now = performance.now();
       const dt = Math.min(0.05, Math.max(0, (now - this.lastFrameTime) * 0.001));
@@ -1814,7 +1834,7 @@ import { createDockPicker } from '../../utils/dockPicker';
 
     renderWebGL(mvp, eye) {
       const gl = this.gl;
-      if (!gl || !this.programReady || !this.prog) return;
+      if (!gl || gl.isContextLost() || !this.programReady || !this.prog) return;
 
       gl.viewport(0, 0, this.glCanvas.width, this.glCanvas.height);
       if (this.perf.useAlpha) {
@@ -2495,20 +2515,30 @@ import { createDockPicker } from '../../utils/dockPicker';
       if (!this.isDestroyed && typeof this.resizeIfNeeded === 'function') {
         this._needsResize = true;
         this._forceHudRedraw = true;
+        this._zeroSizeRetries = 0;
         return this.resizeIfNeeded();
       }
     }
 
-    resume() {
+    resume(isAuto = false) {
       if (this.isDestroyed) return;
+      if (!isAuto) {
+        this._externalPaused = false;
+      } else if (this._externalPaused) {
+        return;
+      }
       if (this.isPaused || !this.rafId) {
         this.isPaused = false;
+        this._zeroSizeRetries = 0;
         this.lastFrameTime = performance.now();
         this.rafId = requestAnimationFrame(this.animate);
       }
     }
 
-    pause() {
+    pause(isAuto = false) {
+      if (!isAuto) {
+        this._externalPaused = true;
+      }
       this.isPaused = true;
       if (this.rafId) {
         cancelAnimationFrame(this.rafId);

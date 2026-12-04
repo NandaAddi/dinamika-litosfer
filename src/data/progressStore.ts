@@ -211,7 +211,15 @@ class ProgressStore {
   }
 
   public setProfile(profile: Partial<StudentProfile>): void {
-    this.data.profile = { ...this.data.profile, ...profile };
+    const nextProfile: StudentProfile = { ...this.data.profile, ...profile };
+    if (
+      nextProfile.name === this.data.profile.name &&
+      nextProfile.school === this.data.profile.school &&
+      nextProfile.className === this.data.profile.className
+    ) {
+      return;
+    }
+    this.data.profile = nextProfile;
     this.save();
   }
 
@@ -262,7 +270,7 @@ class ProgressStore {
   public completeModule(moduleId: string): void {
     if (!this.data.completedModules.includes(moduleId)) {
       this.data.completedModules.push(moduleId);
-      this.addXP(150);
+      this.data.xp += 150;
 
       // Map module to corresponding badge
       const badgeMap: Record<string, string> = {
@@ -273,7 +281,7 @@ class ProgressStore {
       };
 
       const badgeId = badgeMap[moduleId];
-      if (badgeId) {
+      if (badgeId && this.data.badges[badgeId] && !this.data.badges[badgeId].unlocked) {
         this.unlockBadge(badgeId);
       } else {
         this.save();
@@ -301,15 +309,17 @@ class ProgressStore {
   }
 
   public saveQuizScore(score: number, total: number): void {
-    const percentage = Math.round((score / total) * 100);
+    if (total <= 0) return;
+    const safeScore = Math.max(0, Math.min(total, score));
+    const percentage = Math.round((safeScore / total) * 100);
     const prevBest = this.data.bestQuizScore || 0;
-    const scoreGain = Math.max(0, score - prevBest);
-    if (score > prevBest) {
-      this.data.bestQuizScore = score;
+    const scoreGain = Math.max(0, safeScore - prevBest);
+    if (safeScore > prevBest) {
+      this.data.bestQuizScore = safeScore;
     }
 
     this.data.quizResult = {
-      score,
+      score: safeScore,
       total,
       percentage,
       completedAt: new Date().toLocaleDateString('id-ID', {

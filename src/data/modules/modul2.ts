@@ -9,6 +9,18 @@ export const modul2Data: ModuleData = {
   title: 'Tektonik Lempeng & Busur Subduksi Nusantara',
   description: 'Menganalisis teori pengapungan benua, mekanisme penggerak lempeng, batas konvergen, divergen, transform, serta kerangka geologi Indonesia.',
   bgImage: '/assets/images/bg_lempeng.webp',
+  phenomena: [
+    {
+      id: 'sesar-opak-transform',
+      submateri: 'Lempeng Tektonik',
+      title: 'Sesar Mendatar (Strike-Slip Fault) — Sesar Opak',
+      image: '/assets/images/fenomena-lempeng-sesar-opak.jpg',
+      alt: 'Contoh fenomena sesar mendatar (Strike-Slip Fault) di Sesar Opak dengan arah pergeseran relatif blok batuan yang berlawanan',
+      location: 'Sesar Opak, Yogyakarta, Jawa Timur',
+      source: 'jogja.tribunnews.com',
+      description: 'Contoh nyata sesar mendatar (strike-slip fault): blok batuan mengalami pergeseran mendatar secara relatif dengan arah yang berlawanan sepanjang bidang sesar.'
+    }
+  ],
   slides: [
     {
       number: '1',

@@ -25,6 +25,14 @@ export const VolcanoViewer: React.FC<VolcanoViewerProps> = ({
   const viewerRef = useRef<any>(null);
   const isActiveRef = useRef(isActive);
   isActiveRef.current = isActive;
+  const slideIndexRef = useRef(slideIndex);
+  slideIndexRef.current = slideIndex;
+  const onInspectRef = useRef(onInspect);
+  onInspectRef.current = onInspect;
+  const sandboxActiveRef = useRef(sandboxActive);
+  sandboxActiveRef.current = sandboxActive;
+  const sandboxParamsRef = useRef(sandboxParams);
+  sandboxParamsRef.current = sandboxParams;
   const [isLoading, setIsLoading] = useState(true);
   const [isFading, setIsFading] = useState(false);
   const [hasError, setHasError] = useState(false);
@@ -55,16 +63,41 @@ export const VolcanoViewer: React.FC<VolcanoViewerProps> = ({
 
           try {
             viewer = new VolcanoEngine(containerRef.current, 'vulkanisme');
-            if (onInspect) (viewer as any).onInspect = onInspect;
-            if (slideIndex && typeof viewer.onSlideChange === 'function') {
-              viewer.onSlideChange(slideIndex);
+            if (!viewer.gl) {
+              viewer.destroy();
+              viewer = null;
+              setHasError(true);
+              setIsLoading(false);
+              return;
             }
-            if (sandboxActive && typeof viewer.toggleSandboxMode === 'function') {
-              viewer.toggleSandboxMode(sandboxActive);
+            if (onInspectRef.current) (viewer as any).onInspect = onInspectRef.current;
+            if (slideIndexRef.current && typeof viewer.onSlideChange === 'function') {
+              viewer.onSlideChange(slideIndexRef.current);
+            }
+            if (sandboxActiveRef.current && typeof viewer.toggleSandboxMode === 'function') {
+              viewer.toggleSandboxMode(sandboxActiveRef.current);
+            }
+            if (sandboxParamsRef.current && typeof viewer.setSandboxParams === 'function') {
+              const telemetry = calculateMagmaPhysics(
+                sandboxParamsRef.current.silicaPercent,
+                sandboxParamsRef.current.gasContentPercent
+              );
+              viewer.setSandboxParams({
+                silica: sandboxParamsRef.current.silicaPercent,
+                gas: sandboxParamsRef.current.gasContentPercent,
+                regime: telemetry.regime
+              });
             }
             viewerRef.current = viewer;
+
+            viewer.onError = () => {
+              if (isCancelled) return;
+              setHasError(true);
+              setIsLoading(false);
+            };
+
             if (!isActiveRef.current) {
-              viewer.pause?.();
+              viewer.pause?.(false);
             }
 
             viewer.onReady = () => {
@@ -139,9 +172,9 @@ export const VolcanoViewer: React.FC<VolcanoViewerProps> = ({
     if (viewerRef.current) {
       if (isActive) {
         viewerRef.current.resize?.();
-        viewerRef.current.resume?.();
+        viewerRef.current.resume?.(false);
       } else {
-        viewerRef.current.pause?.();
+        viewerRef.current.pause?.(false);
       }
     }
   }, [isActive]);

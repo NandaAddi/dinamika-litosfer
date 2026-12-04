@@ -148,7 +148,8 @@ import { createDockPicker } from '../../utils/dockPicker';
   // Cache kanvas tekstur satelit & normal/specular map agar hanya dihitung sekali
   let sharedAlbedoCanvas = null;
   let sharedMaterialCanvas = null;
-  const pendingViewers = [];
+  let earthTexturesLoading = false;
+  const pendingViewers = new Set();
 
   function buildSharedEarthCanvases(img) {
     const perf = getDevicePerfProfile();
@@ -293,13 +294,14 @@ import { createDockPicker } from '../../utils/dockPicker';
 
     sharedAlbedoCanvas = albCanvas;
     sharedMaterialCanvas = matCanvas;
+    earthTexturesLoading = false;
 
-    while (pendingViewers.length > 0) {
-      const v = pendingViewers.shift();
+    pendingViewers.forEach((v) => {
       if (v && !v.isDestroyed && v.gl && v.earthTex && v.materialTex) {
         v.uploadEarthTextures(sharedAlbedoCanvas, sharedMaterialCanvas);
       }
-    }
+    });
+    pendingViewers.clear();
   }
 
   function requestEarthTextures(viewer) {
@@ -308,11 +310,16 @@ import { createDockPicker } from '../../utils/dockPicker';
       viewer.uploadEarthTextures(sharedAlbedoCanvas, sharedMaterialCanvas);
       return;
     }
-    pendingViewers.push(viewer);
-    if (pendingViewers.length > 1) return;
+    pendingViewers.add(viewer);
+    if (earthTexturesLoading) return;
+    earthTexturesLoading = true;
 
     // Tunda pemrosesan tekstur satelit NASA saat browser idle agar tidak memblokir main thread
     const loadTask = () => {
+      if (sharedAlbedoCanvas && sharedMaterialCanvas) {
+        earthTexturesLoading = false;
+        return;
+      }
       const img = new Image();
       img.onload = () => {
         if ('requestIdleCallback' in window) {
@@ -320,6 +327,9 @@ import { createDockPicker } from '../../utils/dockPicker';
         } else {
           setTimeout(() => buildSharedEarthCanvases(img), 40);
         }
+      };
+      img.onerror = () => {
+        earthTexturesLoading = false;
       };
       img.src = window.EARTH_DAYMAP_DATA_URI || '/assets/images/earth_daymap.webp';
     };
@@ -809,12 +819,14 @@ import { createDockPicker } from '../../utils/dockPicker';
       this.simTime = 0;
       this.lastFrameTime = performance.now();
       this.onReady = null;
+      this.onError = null;
       this._hasFiredReady = false;
       this.perf = getDevicePerfProfile();
       this._frameCounter = 0;
       this._forceHudRedraw = true;
       this._textWidthCache = new Map();
       this._needsResize = true;
+      this._zeroSizeRetries = 0;
       this._pageEl = this.cardEl ? this.cardEl.closest('.page') : null;
 
       this.buildDOM();
@@ -825,17 +837,26 @@ import { createDockPicker } from '../../utils/dockPicker';
       this.animate = this.animate.bind(this);
       this.isDestroyed = false;
       this.isPaused = false;
+      this._externalPaused = false;
       if (!this._cleanups) this._cleanups = [];
       if (typeof ResizeObserver !== 'undefined' && this.wrap) {
         this._ro = new ResizeObserver(() => {
           this._needsResize = true;
           this._forceHudRedraw = true;
+          this._zeroSizeRetries = 0;
+          if (!this.isDestroyed && !this.isPaused && !this._externalPaused && !this.rafId) {
+            this.resume(true);
+          }
         });
         this._ro.observe(this.wrap);
       } else {
         const onWinResize = () => {
           this._needsResize = true;
           this._forceHudRedraw = true;
+          this._zeroSizeRetries = 0;
+          if (!this.isDestroyed && !this.isPaused && !this._externalPaused && !this.rafId) {
+            this.resume(true);
+          }
         };
         window.addEventListener('resize', onWinResize, { passive: true });
         this._cleanups.push(() => window.removeEventListener('resize', onWinResize));
@@ -857,7 +878,7 @@ import { createDockPicker } from '../../utils/dockPicker';
         if (!document.hidden && this.cardEl && this.cardEl.offsetParent !== null) {
           const pageEl = this.cardEl.closest('.page');
           if (!pageEl || pageEl.classList.contains('active')) {
-            this.resume();
+            this.resume(true);
           }
         }
       };
@@ -869,16 +890,16 @@ import { createDockPicker } from '../../utils/dockPicker';
             if (entry.isIntersecting && !document.hidden) {
               const pageEl = this.cardEl.closest('.page');
               if (!pageEl || pageEl.classList.contains('active')) {
-                this.resume();
+                this.resume(true);
               }
             } else {
-              this.pause();
+              this.pause(true);
             }
           });
         }, { threshold: 0.05 });
         this._io.observe(this.cardEl);
       }
-      this.resume();
+      this.resume(true);
     }
 
     buildDOM() {
@@ -1004,6 +1025,11 @@ import { createDockPicker } from '../../utils/dockPicker';
           };
           this.programReady = true;
           this._forceHudRedraw = true;
+        },
+        (errMsg) => {
+          if (!this.isDestroyed && typeof this.onError === 'function') {
+            this.onError(errMsg);
+          }
         }
       );
       this.vs = this._progHandle.vs;
@@ -1071,7 +1097,7 @@ import { createDockPicker } from '../../utils/dockPicker';
     uploadEarthTextures(albCanvas, matCanvas) {
       if (this.isDestroyed || !this.gl || !this.earthTex || !this.materialTex) return;
       const gl = this.gl;
-      if (!gl.isTexture(this.earthTex) || !gl.isTexture(this.materialTex)) return;
+      if (gl.isContextLost() || !gl.isTexture(this.earthTex) || !gl.isTexture(this.materialTex)) return;
 
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, this.earthTex);
@@ -1387,11 +1413,15 @@ import { createDockPicker } from '../../utils/dockPicker';
         return;
       }
       if (!this.resizeIfNeeded()) {
-        if (!this.isDestroyed && !this.isPaused) {
+        if (!this.isDestroyed && !this.isPaused && this._zeroSizeRetries < 4) {
+          this._zeroSizeRetries++;
           this.rafId = requestAnimationFrame(this.animate);
+        } else {
+          this.rafId = null;
         }
         return;
       }
+      this._zeroSizeRetries = 0;
       this.rafId = requestAnimationFrame(this.animate);
       if (typeof now !== 'number') now = performance.now();
       const dt = Math.min(0.05, Math.max(0, (now - this.lastFrameTime) * 0.001));
@@ -1455,7 +1485,7 @@ import { createDockPicker } from '../../utils/dockPicker';
 
     renderWebGL(mvp, eye) {
       const gl = this.gl;
-      if (!gl || !this.programReady || !this.prog) return;
+      if (!gl || gl.isContextLost() || !this.programReady || !this.prog) return;
 
       gl.viewport(0, 0, this.glCanvas.width, this.glCanvas.height);
       if (this.perf.useAlpha) {
@@ -1896,20 +1926,30 @@ import { createDockPicker } from '../../utils/dockPicker';
       if (!this.isDestroyed && typeof this.resizeIfNeeded === 'function') {
         this._needsResize = true;
         this._forceHudRedraw = true;
+        this._zeroSizeRetries = 0;
         return this.resizeIfNeeded();
       }
     }
 
-    resume() {
+    resume(isAuto = false) {
       if (this.isDestroyed) return;
+      if (!isAuto) {
+        this._externalPaused = false;
+      } else if (this._externalPaused) {
+        return;
+      }
       if (this.isPaused || !this.rafId) {
         this.isPaused = false;
+        this._zeroSizeRetries = 0;
         this.lastFrameTime = performance.now();
         this.rafId = requestAnimationFrame(this.animate);
       }
     }
 
-    pause() {
+    pause(isAuto = false) {
+      if (!isAuto) {
+        this._externalPaused = true;
+      }
       this.isPaused = true;
       if (this.rafId) {
         cancelAnimationFrame(this.rafId);
@@ -1941,9 +1981,8 @@ import { createDockPicker } from '../../utils/dockPicker';
         try { this._ro.disconnect(); } catch (e) {}
         this._ro = null;
       }
-      if (typeof pendingViewers !== 'undefined' && Array.isArray(pendingViewers)) {
-        const idx = pendingViewers.indexOf(this);
-        if (idx !== -1) pendingViewers.splice(idx, 1);
+      if (typeof pendingViewers !== 'undefined' && pendingViewers instanceof Set) {
+        pendingViewers.delete(this);
       }
       if (this.gl) {
         try {

@@ -1,23 +1,38 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { BadgeInfo, progressStore } from '../../data/progressStore';
 import { sound } from '../../utils/soundEffects';
 
 export const BadgeToast: React.FC = () => {
   const [toastBadge, setToastBadge] = useState<BadgeInfo | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const dismissToast = () => {
+    if (timerRef.current !== null) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    setToastBadge(null);
+  };
 
   useEffect(() => {
     progressStore.setToastListener((badge: BadgeInfo) => {
+      if (timerRef.current !== null) {
+        clearTimeout(timerRef.current);
+      }
       sound.quizFinish();
       setToastBadge(badge);
 
-      const timer = setTimeout(() => {
+      timerRef.current = setTimeout(() => {
+        timerRef.current = null;
         setToastBadge(null);
       }, 4800);
-
-      return () => clearTimeout(timer);
     });
 
     return () => {
+      if (timerRef.current !== null) {
+        clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
       progressStore.setToastListener(null);
     };
   }, []);
@@ -26,7 +41,7 @@ export const BadgeToast: React.FC = () => {
 
   return (
     <div className="badge-toast-container" role="status" aria-live="polite">
-      <div className="badge-toast" onClick={() => setToastBadge(null)}>
+      <div className="badge-toast" onClick={dismissToast}>
         <div className="badge-toast-icon">{toastBadge.icon}</div>
         <div className="badge-toast-body">
           <div className="badge-toast-headline">
@@ -41,7 +56,7 @@ export const BadgeToast: React.FC = () => {
           className="badge-toast-close"
           onClick={(e) => {
             e.stopPropagation();
-            setToastBadge(null);
+            dismissToast();
           }}
           aria-label="Tutup notifikasi"
         >
