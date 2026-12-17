@@ -23,7 +23,7 @@ export const REFERENCES_DATA: ReferenceItem[] = [
   },
   {
     category: 'Geomorfologi Indonesia',
-    citation: 'Noor, D. Geomorfologi. Yogyakarta: Deepublish.',
+    citation: 'Noor, D. (2014). Geomorfologi. Yogyakarta: Deepublish.',
     description: 'Proses pembentukan bentang lahan oleh tenaga endogen dan tenaga eksogen di kepulauan Nusantara.'
   },
   {
@@ -33,7 +33,7 @@ export const REFERENCES_DATA: ReferenceItem[] = [
   },
   {
     category: 'Geomorfologi Dasar',
-    citation: 'Sutikno, Dibyosaputro, S., & Haryono, E. Geomorfologi Dasar. Yogyakarta: Gadjah Mada University Press.',
+    citation: 'Sutikno, Dibyosaputro, S., & Haryono, E. (2020). Geomorfologi Dasar. Yogyakarta: Gadjah Mada University Press.',
     description: 'Kajian komprehensif bentuk lahan fluvial, struktural, vulkanik, dan antropogenik di Indonesia.'
   },
   {

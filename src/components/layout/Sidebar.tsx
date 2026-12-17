@@ -13,7 +13,7 @@ interface NavItemData {
 const MODULE_ITEMS: NavItemData[] = [
   { to: '/modul/struktur', icon: '/assets/icons/struktur-bumi.webp', label: 'Struktur Bumi', shortcut: '1' },
   { to: '/modul/lempeng', icon: '/assets/icons/lempeng-tektonik.webp', label: 'Lempeng Tektonik', shortcut: '2' },
-  { to: '/modul/vulkanisme', icon: '/assets/icons/vulkanisme.webp', label: 'Vulkanisme Semeru', shortcut: '3' },
+  { to: '/modul/vulkanisme', icon: '/assets/icons/vulkanisme.webp', label: 'Vulkanisme', shortcut: '3' },
   { to: '/modul/endogen', icon: '/assets/icons/tenaga-endogen.webp', label: 'Tenaga Endogen', shortcut: '4' },
   { to: '/kuis', icon: '/assets/icons/quiz.webp', label: 'Kuis Evaluasi', shortcut: '5', requiresAllModules: true }
 ];

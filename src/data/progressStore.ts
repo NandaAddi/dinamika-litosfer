@@ -27,7 +27,7 @@ export interface ModuleRequirement {
 export const REQUIRED_MODULES: readonly ModuleRequirement[] = [
   { id: 'struktur', num: '01', title: 'Struktur Bumi', path: '/modul/struktur' },
   { id: 'lempeng', num: '02', title: 'Lempeng Tektonik', path: '/modul/lempeng' },
-  { id: 'vulkanisme', num: '03', title: 'Vulkanisme Semeru', path: '/modul/vulkanisme' },
+  { id: 'vulkanisme', num: '03', title: 'Vulkanisme', path: '/modul/vulkanisme' },
   { id: 'endogen', num: '04', title: 'Tenaga Endogen', path: '/modul/endogen' }
 ];
 

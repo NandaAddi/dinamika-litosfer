@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { SeismicPreloader } from '../components/common/SeismicPreloader';
 import { sound } from '../utils/soundEffects';
 import { useIsMobileViewport } from '../utils/devicePerf';
+import { LEARNING_OBJECTIVES, LEARNING_OBJECTIVES_INTRO } from '../data/learningObjectives';
 
 const EarthViewer = lazy(() => import('../components/3d/EarthViewer').then((m) => ({ default: m.EarthViewer })));
 
@@ -14,14 +15,14 @@ interface HomePageProps {
 const STAGES = [
   { path: '/modul/struktur', num: '01', title: 'Struktur Bumi', icon: '◐', tag: 'Geologi Dasar' },
   { path: '/modul/lempeng', num: '02', title: 'Lempeng Tektonik', icon: '◫', tag: 'Dinamika Kerak' },
-  { path: '/modul/vulkanisme', num: '03', title: 'Vulkanisme Semeru', icon: '△', tag: 'Aktivitas Magma' },
+  { path: '/modul/vulkanisme', num: '03', title: 'Vulkanisme', icon: '△', tag: 'Aktivitas Magma' },
   { path: '/modul/endogen', num: '04', title: 'Tenaga Endogen', icon: '◬', tag: 'Morfologi & Batuan' }
 ];
 
 export const HomePage: React.FC<HomePageProps> = ({ isActive = true, onOpenProfile }) => {
   const navigate = useNavigate();
   const isMobile = useIsMobileViewport();
-  const [activeTab, setActiveTab] = useState<'lobby' | 'pemantik'>('lobby');
+  const [activeTab, setActiveTab] = useState<'lobby' | 'tujuan' | 'pemantik'>('lobby');
   const [mobileView, setMobileView] = useState<'model' | 'slider'>('slider');
   const [hasOpenedModel, setHasOpenedModel] = useState<boolean>(() => !isMobile);
 
@@ -34,7 +35,7 @@ export const HomePage: React.FC<HomePageProps> = ({ isActive = true, onOpenProfi
   const shouldRenderViewer = isActive && (!isMobile || hasOpenedModel);
   const isViewerActive = isActive && (!isMobile || mobileView === 'model');
 
-  const switchTab = (tab: 'lobby' | 'pemantik') => {
+  const switchTab = (tab: 'lobby' | 'tujuan' | 'pemantik') => {
     sound.snap();
     setActiveTab(tab);
   };
@@ -66,7 +67,11 @@ export const HomePage: React.FC<HomePageProps> = ({ isActive = true, onOpenProfi
             setMobileView('slider');
           }}
         >
-          {activeTab === 'lobby' ? 'Lobby Belajar' : 'Pertanyaan Pemantik'}
+          {activeTab === 'lobby'
+            ? 'Lobby Belajar'
+            : activeTab === 'tujuan'
+            ? 'Tujuan Pembelajaran'
+            : 'Pertanyaan Pemantik'}
         </button>
       </div>
 
@@ -106,6 +111,13 @@ export const HomePage: React.FC<HomePageProps> = ({ isActive = true, onOpenProfi
                   <button
                     type="button"
                     className="btn btn-outline"
+                    onClick={() => switchTab('tujuan')}
+                  >
+                    Tujuan Pembelajaran
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-outline"
                     onClick={() => switchTab('pemantik')}
                   >
                     Pertanyaan Pemantik
@@ -136,7 +148,7 @@ export const HomePage: React.FC<HomePageProps> = ({ isActive = true, onOpenProfi
 
                 <div className="hero-goal">
                   <p className="hero-goal-line">
-                    <b>Tujuan Pembelajaran:</b> Analisis lapisan bumi, batas lempeng, vulkanisme Semeru, siklus batuan, dan deformasi endogen-eksogen.
+                    <b>Tujuan Pembelajaran:</b> Struktur lapisan Bumi, batas lempeng tektonik, proses vulkanisme dan tipe erupsi, serta lipatan dan patahan tenaga endogen.
                   </p>
                   <div className="hero-dev-row">
                     <p className="hero-dev-meta">
@@ -155,6 +167,54 @@ export const HomePage: React.FC<HomePageProps> = ({ isActive = true, onOpenProfi
                       </button>
                     )}
                   </div>
+                </div>
+              </div>
+            ) : activeTab === 'tujuan' ? (
+              <div className="home-tujuan-view">
+                <div className="tujuan-header-block">
+                  <h1 className="tujuan-title">Tujuan Pembelajaran</h1>
+                  <p className="tujuan-lead">{LEARNING_OBJECTIVES_INTRO}</p>
+                </div>
+
+                <ol className="tujuan-list">
+                  {LEARNING_OBJECTIVES.map((item) => (
+                    <li key={item.num} className="tujuan-item">
+                      <span className="tujuan-num" aria-hidden="true">
+                        {item.num}
+                      </span>
+                      <div className="tujuan-item-content">
+                        <div className="tujuan-item-head">
+                          <span className="tujuan-topic">{item.topic}</span>
+                          <button
+                            type="button"
+                            className="tujuan-stage-link"
+                            onClick={() => handleStageClick(item.modulePath)}
+                            aria-label={`Buka ${item.moduleLabel}: ${item.topic}`}
+                          >
+                            {item.moduleLabel}
+                          </button>
+                        </div>
+                        <p className="tujuan-item-text">{item.text}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+
+                <div className="pemantik-action-row">
+                  <button
+                    type="button"
+                    className="btn btn-outline"
+                    onClick={() => switchTab('lobby')}
+                  >
+                    Kembali ke Beranda
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-magma"
+                    onClick={() => handleStageClick('/modul/struktur')}
+                  >
+                    Mulai Stage 01: Struktur Bumi
+                  </button>
                 </div>
               </div>
             ) : (

@@ -1,4 +1,4 @@
-﻿/* Mercury Design System: Alpine banking at blue hour
+/* Mercury Design System: Alpine banking at blue hour
    Adapted for Dinamika Litosfer (Universitas Negeri Malang)
    Reference: DESIGN.md */
 
@@ -563,7 +563,8 @@ input[type="reset"] {
   max-width: 520px;
 }
 
-.home-pemantik-view {
+.home-pemantik-view,
+.home-tujuan-view {
   margin: auto 0;
   display: flex;
   flex-direction: column;
@@ -571,7 +572,8 @@ input[type="reset"] {
   max-width: 560px;
 }
 
-.pemantik-header-block {
+.pemantik-header-block,
+.tujuan-header-block {
   margin-bottom: 2px;
 }
 
@@ -1407,9 +1409,15 @@ main {
 
 .hero-cta-row {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
   margin-bottom: 6px;
+}
+
+.hero-cta-row .btn {
+  font-size: 13.5px;
+  padding: 10px 16px;
+  min-height: 40px;
 }
 
 .hero-goal {
@@ -1525,6 +1533,111 @@ main {
   color: var(--color-ash-text);
   line-height: 1.45;
   margin-bottom: 0;
+}
+
+/* Tujuan Pembelajaran List */
+.tujuan-title {
+  font-family: var(--font-arcadiadisplay);
+  font-size: 22px;
+  font-weight: var(--font-weight-w480);
+  letter-spacing: 0.015em;
+  color: var(--color-ivory-text);
+  margin: 0 0 6px;
+  line-height: 1.2;
+}
+
+.tujuan-lead {
+  font-size: 13.5px;
+  color: var(--color-ash-text);
+  line-height: 1.5;
+  margin: 0;
+}
+
+.tujuan-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tujuan-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 11px 14px;
+  border-radius: var(--radius-cards);
+  background: rgba(30, 30, 42, 0.78);
+  border: 1px solid rgba(226, 227, 237, 0.08);
+}
+
+.tujuan-num {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: var(--font-weight-w480);
+  letter-spacing: 0.04em;
+  color: #a5b4fc;
+  background: rgba(82, 102, 235, 0.16);
+  padding: 3px 8px;
+  border-radius: var(--radius-md);
+  line-height: 1.2;
+  margin-top: 1px;
+}
+
+.tujuan-item-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tujuan-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tujuan-topic {
+  font-size: 12px;
+  font-weight: var(--font-weight-w480);
+  color: var(--color-ivory-text);
+  letter-spacing: 0.02em;
+}
+
+.tujuan-stage-link {
+  position: relative;
+  border: none;
+  background: var(--color-obsidian-button);
+  color: var(--color-ivory-text);
+  font-family: var(--font-arcadia);
+  font-size: 11px;
+  font-weight: var(--font-weight-w480);
+  padding: 3px 10px;
+  border-radius: var(--radius-tags);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.tujuan-stage-link:hover {
+  background: #323244;
+  color: var(--color-pure-white);
+}
+
+.tujuan-stage-link:focus-visible {
+  outline: 2px solid var(--color-cobalt);
+  outline-offset: 2px;
+}
+
+.tujuan-item-text {
+  font-size: 13px;
+  color: var(--color-ash-text);
+  line-height: 1.48;
+  margin: 0;
 }
 
 /* Kuis Interaktif (Mercury Surface) */
@@ -4359,6 +4472,7 @@ dialog#certificate-dialog::backdrop {
   .e3d-picker-btn::after,
   .mobile-toggle-btn::after,
   .refs-btn::after,
+  .tujuan-stage-link::after,
   .sidebar-item::after,
   .sidebar-home-btn::after {
     content: '';
@@ -4588,6 +4702,7 @@ dialog#certificate-dialog::backdrop {
   }
 
   .home-lobby-view,
+  .home-tujuan-view,
   .home-pemantik-view {
     margin: 0;
     gap: 10px;

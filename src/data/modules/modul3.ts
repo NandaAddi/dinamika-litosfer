@@ -3,7 +3,7 @@ import { ModuleData } from '../../types';
 export const modul3Data: ModuleData = {
   id: 'vulkanisme',
   num: 3,
-  name: 'Vulkanisme Semeru',
+  name: 'Vulkanisme',
   slug: 'vulkanisme',
   badge: '03 · Aktivitas Magmatik',
   title: 'Vulkanisme & Anatomi Gunung Semeru',
